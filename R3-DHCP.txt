@@ -1,0 +1,77 @@
+enable
+configure terminal
+! Nombre del router y aviso legal sin consultas DNS
+hostname R3-DHCP
+no ip domain-lookup
+banner motd #ACCESO RESTRINGIDO - Felix Javier Giron Rosario - Matricula 2026-0610#
+! Configura interfaces de red hacia R1 R2 SMC1 e ISP
+interface gigabitEthernet 0/0/0
+ ip address 6.10.75.101 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/1/0
+ ip address 6.10.75.105 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/2/0
+ ip address 6.10.75.97 255.255.255.252
+ no shutdown
+ exit
+interface gigabitEthernet 0/3/0
+ ip address 209.165.200.225 255.255.255.248
+ no shutdown
+ exit
+! Excluye direcciones reservadas del reparto DHCP
+ip dhcp excluded-address 6.10.74.1
+ip dhcp excluded-address 6.10.75.1
+ip dhcp excluded-address 6.10.75.65
+ip dhcp excluded-address 6.10.72.1 6.10.72.10
+ip dhcp excluded-address 6.10.64.1 6.10.64.3
+ip dhcp excluded-address 6.10.75.33 6.10.75.35
+! Crea pools DHCP para cada segmento de red
+ip dhcp pool EMPLEADOS
+ network 6.10.74.0 255.255.255.128
+ default-router 6.10.74.1
+ dns-server 6.10.74.131
+ exit
+ip dhcp pool FINANZAS
+ network 6.10.75.0 255.255.255.224
+ default-router 6.10.75.1
+ dns-server 6.10.74.131
+ exit
+ip dhcp pool TI
+ network 6.10.75.64 255.255.255.224
+ default-router 6.10.75.65
+ dns-server 6.10.74.131
+ exit
+ip dhcp pool WIFI
+ network 6.10.72.0 255.255.254.0
+ default-router 6.10.72.1
+ dns-server 6.10.74.131
+ option 43 hex f104.060a.4802
+ exit
+ip dhcp pool DOCENTES
+ network 6.10.64.0 255.255.248.0
+ default-router 6.10.64.1
+ dns-server 6.10.74.131
+ exit
+ip dhcp pool ACADEMICOS
+ network 6.10.75.32 255.255.255.224
+ default-router 6.10.75.33
+ dns-server 6.10.74.131
+ exit
+! Configura ruta por defecto hacia el ISP
+ip route 0.0.0.0 0.0.0.0 209.165.200.226
+! Configura rutas hacia VLAN 300 y 500 con respaldo en R1
+ip route 6.10.64.0 255.255.248.0 6.10.75.106
+ip route 6.10.64.0 255.255.248.0 6.10.75.102 5
+ip route 6.10.75.32 255.255.255.224 6.10.75.106
+ip route 6.10.75.32 255.255.255.224 6.10.75.102 5
+! Configura rutas hacia las subredes detras de SMC1
+ip route 6.10.72.0 255.255.254.0 6.10.75.98
+ip route 6.10.74.0 255.255.255.128 6.10.75.98
+ip route 6.10.74.128 255.255.255.128 6.10.75.98
+ip route 6.10.75.0 255.255.255.224 6.10.75.98
+ip route 6.10.75.64 255.255.255.224 6.10.75.98
+end
+write memory

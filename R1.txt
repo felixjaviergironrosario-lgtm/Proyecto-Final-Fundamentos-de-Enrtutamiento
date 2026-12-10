@@ -1,0 +1,40 @@
+enable
+configure terminal
+! Nombre del router y aviso legal sin consultas DNS
+hostname R1
+no ip domain-lookup
+banner motd #ACCESO RESTRINGIDO - Felix Javier Giron Rosario - Matricula 2026-0610#
+! Enciende interfaz fisica conectada a SW1
+interface gigabitEthernet 0/0
+ no shutdown
+ exit
+! Configura subinterfaz de capa 3 y HSRP para VLAN 300
+interface gigabitEthernet 0/0.300
+ encapsulation dot1Q 300
+ ip address 6.10.64.2 255.255.248.0
+ ip helper-address 6.10.75.101
+ standby 1 ip 6.10.64.1
+ standby 1 priority 100
+ standby 1 preempt
+ exit
+! Configura subinterfaz de capa 3 y HSRP para VLAN 500
+interface gigabitEthernet 0/0.500
+ encapsulation dot1Q 500
+ ip address 6.10.75.34 255.255.255.224
+ ip helper-address 6.10.75.101
+ standby 2 ip 6.10.75.33
+ standby 2 priority 100
+ standby 2 preempt
+ exit
+! Configura subinterfaz nativa sin direccion IP
+interface gigabitEthernet 0/0.999
+ encapsulation dot1Q 999 native
+ exit
+! Configura enlace hacia R3 y ruta por defecto
+interface gigabitEthernet 0/0/0
+ ip address 6.10.75.102 255.255.255.252
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 6.10.75.101
+end
+write memory

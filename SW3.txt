@@ -1,0 +1,73 @@
+enable
+configure terminal
+! Nombre del switch y aviso legal sin consultas DNS
+hostname SW3
+no ip domain-lookup
+banner motd #ACCESO RESTRINGIDO - Felix Javier Giron Rosario - Matricula 2026-0610#
+! Crea las VLANs de servidores usuarios y nativa
+vlan 2
+ name Servidores
+vlan 3
+ name Empleados
+vlan 4
+ name Finanzas
+vlan 5
+ name TI
+vlan 6
+ name WIFI
+vlan 7
+ name Nativa
+ exit
+! Configura el canal logico EtherChannel 2 hacia SMC1
+interface port-channel 2
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 2-7
+ exit
+! Configura miembros del EtherChannel 2 con LACP y sin DTP
+interface range gigabitEthernet 0/1 - 2
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 2-7
+ channel-group 2 mode active
+ switchport nonegotiate
+ no shutdown
+ exit
+! Asigna puertos de acceso a cada VLAN segun su funcion
+interface range fastEthernet 0/1 - 3
+ switchport mode access
+ switchport access vlan 2
+ exit
+interface range fastEthernet 0/4 - 8
+ switchport mode access
+ switchport access vlan 3
+ exit
+interface range fastEthernet 0/9 - 11
+ switchport mode access
+ switchport access vlan 4
+ exit
+interface range fastEthernet 0/12 - 13
+ switchport mode access
+ switchport access vlan 5
+ exit
+interface range fastEthernet 0/14 - 18
+ switchport mode access
+ switchport access vlan 6
+ exit
+! Apaga y aisla puertos sin uso en VLAN 999
+interface range fastEthernet 0/19 - 24
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+ exit
+! Aplica seguridad de puerto y STP en puertos de acceso
+interface range fastEthernet 0/1 - 18
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation shutdown
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ exit
+end
+write memory

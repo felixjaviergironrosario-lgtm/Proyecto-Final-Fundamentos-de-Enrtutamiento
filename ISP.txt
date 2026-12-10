@@ -1,0 +1,19 @@
+enable
+configure terminal
+! Nombre del router y aviso legal sin consultas DNS
+hostname ISP
+no ip domain-lookup
+banner motd #ACCESO RESTRINGIDO - Felix Javier Giron Rosario - Matricula 2026-0610#
+! Configura enlace hacia R3 y red hacia el servidor externo
+interface gigabitEthernet 0/0/0
+ ip address 209.165.200.226 255.255.255.248
+ no shutdown
+ exit
+interface gigabitEthernet 0/0
+ ip address 8.8.8.1 255.255.255.0
+ no shutdown
+ exit
+! Enruta el trafico de retorno hacia toda la red interna
+ip route 6.10.0.0 255.255.0.0 209.165.200.225
+end
+write memory

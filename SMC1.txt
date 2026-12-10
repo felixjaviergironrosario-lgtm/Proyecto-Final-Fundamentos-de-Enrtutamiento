@@ -1,0 +1,95 @@
+enable
+configure terminal
+! Nombre del switch y aviso legal sin consultas DNS
+hostname SMC1
+no ip domain-lookup
+banner motd #ACCESO RESTRINGIDO - Felix Javier Giron Rosario - Matricula 2026-0610#
+! Crea las VLANs de la red multicapa
+vlan 2
+ name Servidores
+vlan 3
+ name Empleados
+vlan 4
+ name Finanzas
+vlan 5
+ name TI
+vlan 6
+ name WIFI
+vlan 7
+ name Nativa
+ exit
+! Configura el canal logico EtherChannel 2 hacia SW3
+interface port-channel 2
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 2-7
+ exit
+! Configura miembros del EtherChannel 2 con seguridad en miembros
+interface range gigabitEthernet 1/0/22 - 23
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 2-7
+ channel-group 2 mode active
+ switchport nonegotiate
+ ip dhcp snooping trust
+ ip arp inspection trust
+ no shutdown
+ exit
+! Configura troncal hacia SW4 con seguridad en el puerto
+interface gigabitEthernet 1/0/24
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 6 7
+ switchport nonegotiate
+ ip dhcp snooping trust
+ ip arp inspection trust
+ exit
+! Activa enrutamiento de capa 3 y crea interfaces SVI por VLAN
+ip routing
+interface vlan 2
+ ip address 6.10.74.129 255.255.255.128
+ no shutdown
+ exit
+interface vlan 3
+ ip address 6.10.74.1 255.255.255.128
+ ip helper-address 6.10.75.97
+ no shutdown
+ exit
+interface vlan 4
+ ip address 6.10.75.1 255.255.255.224
+ ip helper-address 6.10.75.97
+ no shutdown
+ exit
+interface vlan 5
+ ip address 6.10.75.65 255.255.255.224
+ ip helper-address 6.10.75.97
+ no shutdown
+ exit
+interface vlan 6
+ ip address 6.10.72.1 255.255.254.0
+ ip helper-address 6.10.75.97
+ no shutdown
+ exit
+! Configura enlace de capa 3 hacia R3 y ruta por defecto
+interface gigabitEthernet 1/1/1
+ no switchport
+ ip address 6.10.75.98 255.255.255.252
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 6.10.75.97
+! Configura acceso remoto seguro por SSH solo en SMC1
+ip domain-name itla.local
+enable secret Cisco123
+username Admin secret Cisco123
+username 20260610 secret Cisco123
+line vty 0 15
+ login local
+ transport input ssh
+ exit
+! Activa DHCP snooping y DAI en las VLANs correspondientes
+ip dhcp snooping
+ip dhcp snooping vlan 2-6
+no ip dhcp snooping information option
+ip arp inspection vlan 3-6
+end
+write memory

@@ -1,0 +1,70 @@
+enable
+configure terminal
+! Nombre del switch y aviso legal sin consultas DNS
+hostname SW1
+no ip domain-lookup
+banner motd #ACCESO RESTRINGIDO - Felix Javier Giron Rosario - Matricula 2026-0610#
+! Crea las VLANs de la zona de R1 y R2
+vlan 300
+ name Docentes-Estudiantes
+vlan 500
+ name Academicos
+vlan 999
+ name Admin-Nativa
+ exit
+! Configura el canal logico EtherChannel 1
+interface port-channel 1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 300 500 999
+ exit
+! Configura puertos miembro del EtherChannel 1 con LACP y seguridad en miembros
+interface range fastEthernet 0/23 - 24
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 300 500 999
+ channel-group 1 mode active
+ switchport nonegotiate
+ ip dhcp snooping trust
+ ip arp inspection trust
+ no shutdown
+ exit
+! Configura troncal hacia R1 con VLAN nativa 999 y sin DTP
+interface gigabitEthernet 0/1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 300 500 999
+ switchport nonegotiate
+ exit
+! Asigna puertos de acceso para VLAN 500 y VLAN 300
+interface range fastEthernet 0/9 fastEthernet 0/17
+ switchport mode access
+ switchport access vlan 500
+ exit
+interface range fastEthernet 0/6 fastEthernet 0/20
+ switchport mode access
+ switchport access vlan 300
+ exit
+! Apaga y aisla puertos sin uso en VLAN 999
+interface range fastEthernet 0/1 - 5 fastEthernet 0/7 - 8 fastEthernet 0/10 - 16 fastEthernet 0/18 - 19 fastEthernet 0/21 - 22
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+ exit
+! Aplica seguridad de puerto STP y limite DHCP en puertos de acceso activos
+interface range fastEthernet 0/6 fastEthernet 0/9 fastEthernet 0/17 fastEthernet 0/20
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation shutdown
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ ip dhcp snooping limit rate 15
+ exit
+! Activa DHCP snooping y DAI confiando solo en troncales
+ip dhcp snooping
+ip dhcp snooping vlan 300 500
+no ip dhcp snooping information option
+ip arp inspection vlan 300 500
+end
+write memory

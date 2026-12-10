@@ -1,0 +1,51 @@
+enable
+configure terminal
+! Nombre del switch y aviso legal sin consultas DNS
+hostname SW4
+no ip domain-lookup
+banner motd #ACCESO RESTRINGIDO - Felix Javier Giron Rosario - Matricula 2026-0610#
+! Crea las VLANs WIFI y nativa
+vlan 6
+ name WIFI
+vlan 7
+ name Nativa
+ exit
+! Configura troncal hacia SMC1 sin DTP y confiable para DHCP
+interface gigabitEthernet 0/1
+ switchport mode trunk
+ switchport trunk native vlan 7
+ switchport trunk allowed vlan 6 7
+ switchport nonegotiate
+ ip dhcp snooping trust
+ exit
+! Asigna puertos de acceso para APs y WLC en VLAN 6
+interface range fastEthernet 0/2 - 3
+ switchport mode access
+ switchport access vlan 6
+ exit
+interface gigabitEthernet 0/2
+ switchport mode access
+ switchport access vlan 6
+ exit
+! Apaga y aisla puertos sin uso en VLAN 999
+interface range fastEthernet 0/1 fastEthernet 0/4 - 24
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+ exit
+! Aplica seguridad de puerto STP y limite DHCP en puertos WIFI
+interface range fastEthernet 0/2 - 3 gigabitEthernet 0/2
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation shutdown
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ ip dhcp snooping limit rate 15
+ exit
+! Activa DHCP snooping en la VLAN 6
+ip dhcp snooping
+ip dhcp snooping vlan 6
+no ip dhcp snooping information option
+end
+write memory
